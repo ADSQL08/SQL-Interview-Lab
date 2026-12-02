@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SQL Practice Workspace | QueryQuest</title>
+<title>SQL Practice Workspace | Queryvello</title>
 
 <style>
 :root {
@@ -661,7 +661,7 @@ footer {
   <div class="hero-inner">
 
     <div class="eyebrow">
-      QUERYQUEST / FREE SQL PRACTICE
+      Queryvello / FREE SQL PRACTICE
     </div>
 
     <h1>Practice SQL with Real Business Questions</h1>
@@ -923,7 +923,7 @@ footer {
       <h3>Ready to Continue Your SQL Journey?</h3>
 
       <p>
-        QueryQuest Premium is being developed
+        Queryvello Premium is being developed
         with more structured lessons and
         real-world SQL exercises.
       </p>
@@ -943,7 +943,7 @@ footer {
       </p>
 
       <a href="./index.html" class="btn">
-        Explore QueryQuest
+        Explore Queryvello
       </a>
 
     </div>
@@ -961,7 +961,7 @@ footer {
 </main>
 
 <footer>
-  <strong>QueryQuest</strong>
+  <strong>Queryvello</strong>
   <p>Learn SQL. Practice Queries. Master Interviews.</p>
 </footer>
 
@@ -1183,7 +1183,7 @@ const hintSteps = challenges.map(() => 0);
 const storedProgress = (() => {
   try {
     const value = JSON.parse(
-      localStorage.getItem("queryquest_easy_labs") || "[]"
+      localStorage.getItem("Queryvello_easy_labs") || "[]"
     );
     return Array.isArray(value) ? value : [];
   } catch {
@@ -1416,7 +1416,7 @@ function selectChallenge(i) {
 function saveProgress() {
   try {
     localStorage.setItem(
-      "queryquest_easy_labs",
+      "Queryvello_easy_labs",
       JSON.stringify(completed)
     );
   } catch {
@@ -1743,18 +1743,18 @@ async function startSQL() {
 startSQL();
 
 </script>
-  <!-- QUERYQUEST FREE LABS: EXPAND FROM 5 TO 10 (v1) -->
+  <!-- Queryvello FREE LABS: EXPAND FROM 5 TO 10 (v1) -->
 <script>
 /* Place this complete block after the existing labs JavaScript and before </body>. */
 (() => {
   'use strict';
-  if (window.__queryquestFree10Loaded) return;
+  if (window.__QueryvelloFree10Loaded) return;
   if (typeof challenges === 'undefined' || challenges.length !== 5 ||
       typeof sampleData === 'undefined' || typeof completed === 'undefined') {
-    console.error('QueryQuest: Expected the original five-lab page. No changes were applied.');
+    console.error('Queryvello: Expected the original five-lab page. No changes were applied.');
     return;
   }
-  window.__queryquestFree10Loaded = true;
+  window.__QueryvelloFree10Loaded = true;
 
   // One new, independent business dataset for Level 2 (labs 06–10).
   sampleData.movie_bookings = {
@@ -1947,7 +1947,7 @@ startSQL();
   updateProgress();
 })();
 </script>
-<!-- END QUERYQUEST FREE 10 LABS UPGRADE -->
+<!-- END Queryvello FREE 10 LABS UPGRADE -->
 
 </body>
 </html>
