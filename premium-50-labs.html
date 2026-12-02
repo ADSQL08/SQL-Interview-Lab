@@ -94,7 +94,118 @@ function runQuery(){try{const r=execute($('sqlEditor').value);showResults(r);sho
 function checkAnswer(){try{const attempt=execute($('sqlEditor').value);const answer=execute(activeLab().sql);showResults(attempt);if(normalize(attempt,!!activeLab().ordered)===normalize(answer,!!activeLab().ordered)){const first=!completed[pos()];completed[pos()]=true;save();showMessage(first?'Correct! Challenge completed — you earned 100 XP.':'Correct! You have already completed this challenge.','good');$('questionStatus').textContent='Completed · Lab '+(pos()+1);renderProgress();}else{showMessage('Not quite. Compare the required columns and rows. Try a hint or inspect the sample data.','warn');}}catch(e){showMessage('SQL error: '+e.message,'error');}}
 $('runBtn').onclick=runQuery;$('checkBtn').onclick=checkAnswer;
 $('hintBtn').onclick=()=>{const h=activeLab().hints;const i=Math.min(hintsSeen[pos()],h.length-1);$('hintBox').textContent='Hint: '+h[i];$('hintBox').hidden=false;hintsSeen[pos()]=Math.min(i+1,h.length);};
-$('solutionBtn').onclick=()=>{const el=$('solutionWrap');el.hidden=!el.hidden;$('solutionBtn').textContent=el.hidden?'View Solution':'Hide Solution';if(!el.hidden){$('solutionCode').textContent=activeLab().sql;$('solutionWhy').textContent=activeLab().why;}};
+// Formats every Solution display without changing SQL execution or answer checking.
+/** QueryQuest SQL solution formatter: visual formatting only, never changes the SQL used for answer checking. */
+function formatSqlSolution(sql) {
+  const tokens = (sql.match(/'(?:''|[^'])*'|"(?:""|[^"])*"|--[^\n]*|\/\*[\s\S]*?\*\/|<=|>=|<>|!=|[=<>]|[(),;]|[^\s(),;=<>!]+/g) || []);
+  if (!tokens.length) return '';
+  const text = [];
+  let current = '', lineIndent = 0, base = 0;
+  const parens = [], scopes = [], cases = [];
+  const u = v => v.toUpperCase();
+  const peek = n => u(tokens[n] || '');
+  function write(token, compact=false) {
+    if (!current) {current = token; return;}
+    if (compact || token === ',' || token === ';' || token === ')' ||
+        (token === '(' && !/\b(?:IN|EXISTS|OVER|AS|NOT)\s*$/i.test(current)) ||
+        current.endsWith('(') || current.endsWith('.') || token.startsWith('.')) {
+      current += token;
+    } else {
+      current += ' ' + token;
+    }
+  }
+  function br(indent=lineIndent) {
+    if (current.trim()) text.push('    '.repeat(Math.max(0,lineIndent)) + current.trim());
+    current='';lineIndent=indent;
+  }
+  function scope() {return scopes[scopes.length-1];}
+  function isQueryParen(next) {return next==='SELECT'||next==='WITH';}
+  for (let i=0; i<tokens.length;i++) {
+    let t=tokens[i], word=u(t);
+    let next=peek(i+1);
+    if(['INNER','LEFT','RIGHT','CROSS','FULL','NATURAL'].includes(word) &&
+       (next==='JOIN'||(next==='OUTER'&&peek(i+2)==='JOIN'))) {
+      if (next==='OUTER') { t += ' OUTER JOIN'; i+=2; }
+      else {t+=' JOIN';i++;}
+      word='JOIN';
+    } else if ((word==='GROUP'||word==='ORDER'||word==='PARTITION')&&next==='BY') {
+      t+=' BY';i++;word=word+' BY';
+    } else if (word==='UNION' && (next==='ALL'||next==='DISTINCT')) {
+      t+=' '+tokens[++i];word='UNION';
+    }
+    const sel=scope();
+    if (word==='(') {
+      const isSubquery=isQueryParen(next);
+      const isWindow=peek(i-1)==='OVER';
+      const item={kind:isSubquery?'query':isWindow?'window':'function',base:base,windowIndent:lineIndent,outerList:sel?sel.list:null};
+      parens.push(item);
+      if(isSubquery){write('(');br(base+1);base++;}
+      else if(isWindow){write('(');br(lineIndent+1);base=lineIndent;}
+      else write('(', !['IN','EXISTS','AS','NOT'].includes(peek(i-1)));
+      continue;
+    }
+    if (word===')') {
+      const item=parens.pop();
+      if(item && item.kind==='query') {
+        if (scope() && scope().base===base) scopes.pop();
+        br(item.base);base=item.base;
+        write(')',true);
+      } else if(item && item.kind==='window') {
+        br(item.windowIndent);base=item.base;
+        write(')',true);
+      } else write(')',true);
+      continue;
+    }
+    if (word===',') {
+      write(',',true);
+      const top=parens[parens.length-1];
+      const sc=scope();
+      // If a SELECT list, ORDER BY or GROUP BY is active at the same parenthesis depth,
+      // each column or expression gets its own line.
+      const split=!!sc && sc.list && sc.depth===parens.length &&
+        ['SELECT','GROUP BY','ORDER BY','PARTITION BY'].includes(sc.list);
+      if(split) br(sc.base+1);
+      else if(top && top.kind==='query' && scope() && scope().depth < parens.length) br(base);
+      else if(!top && !sc) br(base);
+      continue;
+    }
+    if(word===';'){write(';',true);continue;}
+    if(word==='SELECT'){
+      br(base);write('SELECT');
+      scopes.push({base,depth:parens.length,list:'SELECT'});
+      br(base+1);continue;
+    }
+    if(word==='WITH') {br(base);write('WITH');continue;}
+    if(['UNION','INTERSECT','EXCEPT'].includes(word)){
+      br(base);write(t);br(base);if(scope())scope().list=null;continue;
+    }
+    if(word==='FROM'||word==='WHERE'||word==='HAVING'||word==='LIMIT'||word==='OFFSET'||word==='RETURNING'){
+      br(base);write(t);if(scope())scope().list=null;continue;
+    }
+    if(word==='GROUP BY'||word==='ORDER BY'||word==='PARTITION BY') {
+      const isWindow=parens[parens.length-1]?.kind==='window';
+      const indent=isWindow?base:base;
+      br(indent);write(t);
+      if(scope()){scope().list=word;scope().depth=parens.length;}
+      br(indent+1);continue;
+    }
+    if(word==='JOIN') {br(base);write(t);if(scope())scope().list=null;continue;}
+    if(word==='ON'){br(base+1);write('ON');continue;}
+    if(word==='AND'||word==='OR') {
+      const active=scope();
+      // Do not split BETWEEN x AND y in a potentially confusing way;
+      // all other conditions appear on separate lines.
+      br((active?active.base:base)+1);write(word);continue;
+    }
+    if(word==='CASE') {cases.push(lineIndent);write('CASE');continue;}
+    if(word==='WHEN'||word==='ELSE') {br((cases.length?cases[cases.length-1]:base)+1);write(word);continue;}
+    if(word==='END') {br(cases.length?cases.pop():base);write('END');continue;}
+    write(t);
+  }
+  br();
+  return text.join('\n').replace(/\n{3,}/g,'\n\n');
+}
+$('solutionBtn').onclick=()=>{const el=$('solutionWrap');el.hidden=!el.hidden;$('solutionBtn').textContent=el.hidden?'View Solution':'Hide Solution';if(!el.hidden){$('solutionCode').textContent=formatSqlSolution(activeLab().sql);$('solutionWhy').textContent=activeLab().why;}};
 $('clearBtn').onclick=()=>{$('sqlEditor').value='';drafts[pos()]='';save();resetResult();showMessage('Editor cleared.');renderProgress();};
 $('nextBtn').onclick=()=>{const p=pos();if(activeQuestion<4)selectQuestion(activeQuestion+1,true);else if(activeModule<29){selectModule(activeModule+1);$('leftColumn').scrollIntoView({behavior:'smooth',block:'start'});}else{selectModule(0);window.scrollTo({top:0,behavior:'smooth'});}};
 $('sqlEditor').addEventListener('input',()=>{drafts[pos()]=$('sqlEditor').value;save();renderProgress();});
