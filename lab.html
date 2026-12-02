@@ -1743,5 +1743,211 @@ async function startSQL() {
 startSQL();
 
 </script>
+  <!-- QUERYQUEST FREE LABS: EXPAND FROM 5 TO 10 (v1) -->
+<script>
+/* Place this complete block after the existing labs JavaScript and before </body>. */
+(() => {
+  'use strict';
+  if (window.__queryquestFree10Loaded) return;
+  if (typeof challenges === 'undefined' || challenges.length !== 5 ||
+      typeof sampleData === 'undefined' || typeof completed === 'undefined') {
+    console.error('QueryQuest: Expected the original five-lab page. No changes were applied.');
+    return;
+  }
+  window.__queryquestFree10Loaded = true;
+
+  // One new, independent business dataset for Level 2 (labs 06–10).
+  sampleData.movie_bookings = {
+    columns: ['booking_id','movie_title','language','show_time','ticket_price','tickets_booked','status'],
+    rows: [
+      [201,'Love in Hyderabad','Telugu','18:30',220,3,'Confirmed'],
+      [202,'Midnight Chase','Hindi','21:00',250,2,'Confirmed'],
+      [203,'The Hidden Planet','English','16:00',320,4,'Confirmed'],
+      [204,'Love in Hyderabad','Telugu','20:00',240,5,'Confirmed'],
+      [205,'City Lights','Telugu','14:00',180,2,'Confirmed'],
+      [206,'River of Dreams','Hindi','19:30',200,3,'Cancelled'],
+      [207,'Midnight Chase','Hindi','17:30',230,4,'Confirmed'],
+      [208,'The Hidden Planet','English','19:00',350,2,'Confirmed'],
+      [209,'Love Beyond Time','Hindi','18:15',210,2,'Confirmed'],
+      [210,'City Lights','Telugu','20:30',200,4,'Confirmed'],
+      [211,'Love Beyond Time','Hindi','13:00',190,3,'Confirmed'],
+      [212,'River of Dreams','Hindi','20:15',220,3,'Confirmed']
+    ]
+  };
+
+  challenges.push(
+    {
+      title: 'Find Evening Telugu Movies',
+      subtitle: 'AND · multiple conditions',
+      story: 'CineWave is preparing a list of evening Telugu shows for its booking desk.',
+      question: 'Find confirmed Telugu movie bookings with showtimes at or after 18:00 (6 PM).',
+      output: 'Required output: movie_title, show_time, tickets_booked',
+      hints: ['Filter language, status and show_time together using AND.',
+              "Try language = 'Telugu' AND status = 'Confirmed' AND show_time >= '18:00'."],
+      solution: "SELECT movie_title, show_time, tickets_booked\nFROM movie_bookings\nWHERE language = 'Telugu'\n  AND status = 'Confirmed'\n  AND show_time >= '18:00';",
+      explanation: 'All three conditions must match. Times in HH:MM format can be compared as text when they include leading zeros.',
+      success: 'Excellent! You found the confirmed evening Telugu bookings.'
+    },
+    {
+      title: 'Find Affordable Movie Tickets',
+      subtitle: 'BETWEEN · filter a price range',
+      story: 'A customer wants a movie ticket between ₹180 and ₹250, inclusive.',
+      question: 'Find confirmed bookings with ticket prices from ₹180 through ₹250.',
+      output: 'Required output: booking_id, movie_title, ticket_price',
+      hints: ['Use BETWEEN to include both price limits.',
+              "Use status = 'Confirmed' AND ticket_price BETWEEN 180 AND 250."],
+      solution: "SELECT booking_id, movie_title, ticket_price\nFROM movie_bookings\nWHERE status = 'Confirmed'\n  AND ticket_price BETWEEN 180 AND 250;",
+      explanation: 'BETWEEN includes both endpoints. The status filter removes cancelled bookings.',
+      success: 'Great work! You found the affordable confirmed bookings.'
+    },
+    {
+      title: 'Search Movies by Name',
+      subtitle: 'LIKE + DISTINCT · text matching',
+      story: 'A viewer remembers that a movie title contains the word Love but cannot remember the full name.',
+      question: 'Show each unique movie title containing Love, with no repeats.',
+      output: 'Required output: movie_title',
+      hints: ["Use LIKE '%Love%' to find the word anywhere in the title.",
+              'Add DISTINCT to avoid duplicate movie titles.'],
+      solution: "SELECT DISTINCT movie_title\nFROM movie_bookings\nWHERE movie_title LIKE '%Love%';",
+      explanation: 'LIKE matches the title pattern; DISTINCT removes repeated movie titles across multiple bookings.',
+      success: 'Nice work! You found two different movies containing Love.'
+    },
+    {
+      title: 'Calculate Revenue for Each Movie',
+      subtitle: 'SUM + GROUP BY · sales reporting',
+      story: 'CineWave managers want to compare how much money each movie has earned from confirmed tickets.',
+      question: 'For each movie, total the revenue from confirmed bookings only. Revenue = ticket_price × tickets_booked.',
+      output: 'Required output: movie_title, total_revenue',
+      hints: ['Calculate ticket_price * tickets_booked for every booking.',
+              "Use SUM(ticket_price * tickets_booked), WHERE status = 'Confirmed', and GROUP BY movie_title."],
+      solution: "SELECT movie_title,\n       SUM(ticket_price * tickets_booked) AS total_revenue\nFROM movie_bookings\nWHERE status = 'Confirmed'\nGROUP BY movie_title;",
+      explanation: 'GROUP BY creates one result per movie, and SUM adds the revenue from all its confirmed bookings.',
+      success: 'Excellent! You calculated confirmed ticket revenue by movie.'
+    },
+    {
+      title: 'Identify the Most Popular Movies',
+      subtitle: 'GROUP BY + HAVING + ORDER BY',
+      story: 'The cinema wants a ranking of movies with strong ticket demand.',
+      question: 'Find movies with at least 6 confirmed tickets booked in total. Show the most popular first, with alphabetical titles breaking ties.',
+      output: 'Required output: movie_title, total_tickets',
+      hints: ['SUM tickets_booked for each movie and exclude cancelled bookings.',
+              'Use HAVING SUM(tickets_booked) >= 6 and ORDER BY total_tickets DESC, movie_title ASC.'],
+      solution: "SELECT movie_title,\n       SUM(tickets_booked) AS total_tickets\nFROM movie_bookings\nWHERE status = 'Confirmed'\nGROUP BY movie_title\nHAVING SUM(tickets_booked) >= 6\nORDER BY total_tickets DESC, movie_title ASC;",
+      explanation: 'WHERE removes cancelled bookings, GROUP BY combines bookings per movie, HAVING filters groups, and ORDER BY ranks the results.',
+      success: 'Outstanding! You ranked the most popular movies.'
+    }
+  );
+
+  // Existing first-five completion flags and XP remain unchanged.
+  // The original page reads all saved flags but initially creates only five entries.
+  // Restore saved completion for labs 06–10 as well when the student returns.
+  while (completed.length < challenges.length) {
+    completed.push(storedProgress[completed.length] === true);
+  }
+  while (drafts.length < challenges.length) drafts.push('');
+  while (hintSteps.length < challenges.length) hintSteps.push(0);
+
+  // Keep ShopSmart and CineWave databases separate when students run SQL.
+  const originalCreateDatabase = createDatabase;
+  createDatabase = function() {
+    if (current < 5) return originalCreateDatabase();
+    const db = new SQL.Database();
+    try {
+      db.run(`CREATE TABLE movie_bookings (
+        booking_id INTEGER PRIMARY KEY,
+        movie_title TEXT,
+        language TEXT,
+        show_time TEXT,
+        ticket_price INTEGER,
+        tickets_booked INTEGER,
+        status TEXT
+      );`);
+      const statement = db.prepare('INSERT INTO movie_bookings VALUES (?,?,?,?,?,?,?)');
+      try {
+        for (const record of sampleData.movie_bookings.rows) statement.run(record);
+      } finally { statement.free(); }
+      return db;
+    } catch (error) { db.close(); throw error; }
+  };
+
+  // Add a new dataset tab without removing the original three.
+  const tabs = document.querySelector('#database .tabs');
+  const movieTab = document.createElement('button');
+  movieTab.type = 'button';
+  movieTab.className = 'tab';
+  movieTab.dataset.table = 'movie_bookings';
+  movieTab.textContent = 'movie_bookings';
+  movieTab.onclick = () => showDatabase('movie_bookings');
+  tabs.appendChild(movieTab);
+
+  const originalSelectChallenge = selectChallenge;
+  selectChallenge = function(i) {
+    originalSelectChallenge(i);
+    const cinema = i >= 5;
+    for (const button of tabs.querySelectorAll('[data-table]')) {
+      button.hidden = cinema ? button.dataset.table !== 'movie_bookings'
+                             : button.dataset.table === 'movie_bookings';
+    }
+    document.querySelector('#database h2').textContent =
+      cinema ? 'CineWave Movie Bookings Database' : 'ShopSmart Database';
+    document.querySelector('#database .mini-label').textContent =
+      cinema ? '1 table available' : '3 tables available';
+    showDatabase(cinema ? 'movie_bookings' : 'products');
+    $('challengeCounter').textContent = 'Challenge ' + (i + 1) + ' of ' + challenges.length;
+  };
+
+  // Keep the original Check Answer behavior, including 100 XP per correct answer.
+  // Require the requested ordering for both ordered challenges, #5 and #10.
+  checkAnswer = function() {
+    try {
+      const actual = executeSQL($('sqlEditor').value);
+      const expected = executeSQL(challenges[current].solution);
+      displayResults(actual);
+      const ordered = current === 4 || current === 9;
+      if (normalize(actual,ordered) === normalize(expected,ordered)) {
+        const first = !completed[current];
+        completed[current] = true;
+        saveProgress();
+        showFeedback(challenges[current].success +
+          (first ? ' You earned 100 XP.' : ' Challenge completed.'), 'success');
+        updateProgress();
+        updateNextButton();
+      } else {
+        showFeedback('Not quite. Check the requested columns, filters and values, then try again. You can also use Get Hint.', 'warning');
+      }
+    } catch (error) { showFeedback('SQL Error: ' + error.message, 'error'); }
+  };
+  $('checkButton').onclick = checkAnswer;
+
+  updateProgress = function() {
+    const done = completed.filter(Boolean).length;
+    $('progressText').textContent = done + ' of ' + challenges.length + ' challenges completed';
+    $('pointsText').textContent = (done * 100) + ' XP earned';
+    $('progressBar').style.width = (100 * done / challenges.length) + '%';
+    $('completion').style.display = done === challenges.length ? 'block' : 'none';
+    renderChallenges();
+  };
+
+  // All visible page labels reflect the ten-lab offering.
+  document.querySelector('.hero .hero-inner > p').textContent =
+    'Explore two business scenarios: ShopSmart and CineWave. Write SQL, check your answers and complete 10 free hands-on challenges.';
+  document.querySelector('#challengeList').closest('.panel').querySelector('h2').textContent =
+    'Your 10 SQL Challenges';
+  const completion = $('completion');
+  completion.querySelector('p').textContent =
+    'You have successfully completed all 10 ShopSmart and CineWave SQL challenges.';
+  const stats = completion.querySelectorAll('.completion-stat strong');
+  if (stats[0]) stats[0].textContent = '10 / 10';
+  if (stats[1]) stats[1].textContent = '1000 XP';
+  const completionIntro = completion.querySelector('.completion-stats + p');
+  if (completionIntro) completionIntro.textContent =
+    'You practised filtering, pattern matching, sorting, aggregations and business reporting across two datasets.';
+
+  selectChallenge(current);
+  updateProgress();
+})();
+</script>
+<!-- END QUERYQUEST FREE 10 LABS UPGRADE -->
+
 </body>
 </html>
